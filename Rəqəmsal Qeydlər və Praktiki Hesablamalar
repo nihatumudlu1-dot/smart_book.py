@@ -1,0 +1,75 @@
+import json
+import math
+from pathlib import Path
+
+BOOK_DATA = {
+    "title": "Rəqəmsal Qeydlər və Praktiki Hesablamalar",
+    "author": "Umudlu Nihat",
+    "subtitle": "ADNSU 603.25 qeydləri, Python və rəqəmsal düşüncə",
+    "chapters": [
+        {
+            "title": "Başlanğıc və Məqsəd",
+            "summary": "Bu kitabın nə üçün yazıldığı və kimlər üçün faydalı olduğu.",
+            "body": (
+                "Öyrəndiyin hər şeyi ayrı-ayrı fayllarda saxlamaq vaxt aparır. "
+                "Burada qısa qeydləri, kod parçalarını və nəticələri bir yerdə toplayırıq."
+            ),
+        },
+        {
+            "title": "Əsas Alətlər və İş Axını",
+            "summary": "Gündəlik kodlaşdırma və qeyd götürmə vərdişləri.",
+            "body": (
+                "Kiçik skriptlərlə mətni avtomatik yığmaq həm səhvləri azaldır, "
+                "həm də GitHub profilində səliqəli tarixçə saxlayır."
+            ),
+        },
+    ],
+}
+
+
+def estimate_reading_minutes(text: str, wpm: int = 200) -> int:
+    words = len(text.split())
+    return max(1, math.ceil(words / wpm))
+
+
+def build_book(data: dict, output_md: str = "SMART_BOOK.md") -> Path:
+    lines = [
+        f"# {data['title']}",
+        f"*{data['subtitle']}*",
+        "",
+        f"**Müəllif:** {data['author']}",
+        "",
+        "## Mündəricat",
+    ]
+
+    for i, ch in enumerate(data["chapters"], start=1):
+        anchor = ch["title"].lower().replace(" ", "-").replace(",", "")
+        lines.append(f"{i}. [{ch['title']}](#{anchor})")
+
+    lines.extend(["", "---", ""])
+
+    for i, ch in enumerate(data["chapters"], start=1):
+        mins = estimate_reading_minutes(ch["body"])
+        lines.extend([
+            f"## {ch['title']}",
+            f"> **Fəsil {i}** · Təxmini oxu vaxtı: {mins} dəq",
+            "",
+            f"**Qısa açıqlama:** {ch['summary']}",
+            "",
+            ch["body"],
+            "",
+        ])
+
+    # JSON ehtiyat nüsxəsi (başqaları öz fəsillərini asan əlavə etsin deyə)
+    Path("book_data.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    out = Path(output_md)
+    out.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+    return out
+
+
+if __name__ == "__main__":
+    result = build_book(BOOK_DATA)
+    print(f"Hazırdır: {result.resolve()}")
